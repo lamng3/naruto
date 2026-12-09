@@ -24,6 +24,16 @@
     KeyQ: "q", KeyW: "w", KeyE: "e", KeyR: "r",
   };
 
+  // Double-tap a direction within 300ms -> a dash edge. Detected here (on real
+  // key/pointer events) so it never depends on per-frame sampling.
+  function tapDash(action) {
+    if (!human || (action !== "left" && action !== "right")) return;
+    var now = window.performance && performance.now ? performance.now() : Date.now();
+    var lk = action === "left" ? "_ltL" : "_ltR";
+    if (now - (human[lk] || -1e9) < 300) human.input[action === "left" ? "dashLQ" : "dashRQ"] = true;
+    human[lk] = now;
+  }
+
   function setEdge(f, action) {
     switch (action) {
       case "jump": f.input.jumpQ = true; break;
@@ -61,8 +71,10 @@
       if (!a) return;
       e.preventDefault();
       if (!human) return;
-      if (HELD[a]) human.input[HELD[a]] = true;
-      else if (!e.repeat) setEdge(human, a);
+      if (HELD[a]) {
+        human.input[HELD[a]] = true;
+        if (!e.repeat) tapDash(a);
+      } else if (!e.repeat) setEdge(human, a);
     }, { passive: false });
 
     window.addEventListener("keyup", function (e) {
@@ -88,7 +100,7 @@
           ev.preventDefault();
           btn.classList.add("pressed");
           if (!human) return;
-          if (held) human.input[held] = true;
+          if (held) { human.input[held] = true; tapDash(held); }
           else setEdge(human, act === "attack" ? "atk" : act);
         }
         function up(ev) {

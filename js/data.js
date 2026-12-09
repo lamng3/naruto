@@ -26,7 +26,7 @@
     ULT_GAIN_TAKE: 0.05, // meter per point of damage taken
     ROUND_TIME: 75,
     ROUNDS_TO_WIN: 2,
-    WALK: 440, // base walk speed px/s
+    WALK: 520, // base walk speed px/s
     DASH_SPEED: 900,
     DASH_TIME: 0.2,
     JUMP_V: 1200,
@@ -50,8 +50,8 @@
   };
 
   NJ.DIFF = {
-    genin: { react: 0.42, aggro: 0.5, block: 0.22, jutsu: 0.35, ult: 0.4, retreat: 0.4, label: "Genin" },
-    chunin: { react: 0.26, aggro: 0.68, block: 0.42, jutsu: 0.58, ult: 0.7, retreat: 0.45, label: "Chūnin" },
+    genin: { react: 0.5, aggro: 0.4, block: 0.18, jutsu: 0.3, ult: 0.35, retreat: 0.45, label: "Genin" },
+    chunin: { react: 0.3, aggro: 0.56, block: 0.38, jutsu: 0.48, ult: 0.6, retreat: 0.48, label: "Chūnin" },
     jonin: { react: 0.15, aggro: 0.82, block: 0.6, jutsu: 0.72, ult: 0.9, retreat: 0.5, label: "Jōnin" },
     kage: { react: 0.08, aggro: 0.92, block: 0.74, jutsu: 0.85, ult: 1.0, retreat: 0.55, label: "Kage" },
   };

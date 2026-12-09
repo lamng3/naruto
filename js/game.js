@@ -448,7 +448,7 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
     ctx.fillStyle = "rgba(226,232,246,0.78)";
-    var parts = ["A D  move", "Space  jump", "S  block", "J  attack", "Q W E  jutsu", "R  ult", "Esc  pause"];
+    var parts = ["A D  move (2× = dash)", "Space  jump", "S  block", "J  attack", "Q W E  jutsu", "R  ult", "Esc  pause"];
     ctx.fillText(parts.join("        "), CFG.W / 2, CFG.H - 8);
     ctx.restore();
   }
@@ -634,12 +634,15 @@
     var availW = game.clientWidth, availH = game.clientHeight;
     var scale = Math.min(availW / CFG.W, availH / CFG.H);
     var dispW = Math.round(CFG.W * scale), dispH = Math.round(CFG.H * scale);
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.style.width = dispW + "px";
     canvas.style.height = dispH + "px";
-    canvas.width = Math.round(dispW * dpr);
-    canvas.height = Math.round(dispH * dpr);
-    renderScale = (dispW * dpr) / CFG.W;
+    // Cap the backing store to a fixed size so per-frame fill cost is constant
+    // regardless of window/display size (the big fix for lag on large/retina
+    // screens). The browser GPU-upscales the fixed-res canvas to fit for free.
+    var SS = 1.3;
+    canvas.width = Math.round(CFG.W * SS);
+    canvas.height = Math.round(CFG.H * SS);
+    renderScale = SS;
     checkOrientation();
   }
 

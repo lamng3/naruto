@@ -15,6 +15,7 @@
       left: false, right: false, block: false, // held
       jumpQ: false, atkQ: false, heavyQ: false, // edges (consumed)
       qQ: false, wQ: false, eQ: false, rQ: false,
+      dashLQ: false, dashRQ: false, // double-tap dash edges (set by input.js)
     };
   }
 
@@ -71,6 +72,7 @@
     this.cd = { Q: 0, W: 0, E: 0, R: 0 };
     this.input = newInput();
     this.auraOn = false;
+    this._dashT = 0; this._pL = false; this._pR = false; this._lLt = -1; this._lRt = -1;
   };
 
   Fighter.prototype.opp = function () {
@@ -132,9 +134,17 @@
 
     // ----- action in progress -----
     if (this.act) {
-      this.tickAction(dt);
-      this.physics(dt);
-      return;
+      var a = this.act;
+      var inRecovery = a.t >= a.startup + a.active;
+      var wants = I.left || I.right || I.jumpQ || I.atkQ || I.heavyQ || I.qQ || I.wQ || I.eQ || I.rQ || I.block;
+      if (inRecovery && wants && !this.hitbox) {
+        // let the player cancel recovery so the game stays responsive
+        this.act = null; this.pose = null; this.superArmor = false;
+      } else {
+        this.tickAction(dt);
+        this.physics(dt);
+        return;
+      }
     }
 
     // ----- free: read inputs -----
@@ -155,13 +165,21 @@
     if (I.heavyQ) { I.heavyQ = false; this.startBasic(true); this.physics(dt); return; }
     if (I.atkQ) { I.atkQ = false; this.startBasic(false); this.physics(dt); return; }
 
+    // dash (double-tap is detected in input.js -> reliable edge)
+    if (I.dashLQ) { I.dashLQ = false; this.vx = -CFG.DASH_SPEED * 1.3; this._dashT = 0.16; FX.burst(this.x, this.y, 7, "#dfe6f0", 180, { life: 0.25 }); }
+    if (I.dashRQ) { I.dashRQ = false; this.vx = CFG.DASH_SPEED * 1.3; this._dashT = 0.16; FX.burst(this.x, this.y, 7, "#dfe6f0", 180, { life: 0.25 }); }
+
     // movement
     this.moving = false;
     if (!this.blocking) {
-      var sp = CFG.WALK * this.speedMul * this.buffMul("speed");
-      if (I.left) { this.vx = -sp * (this.onGround ? 1 : 0.7); this.moving = true; }
-      else if (I.right) { this.vx = sp * (this.onGround ? 1 : 0.7); this.moving = true; }
-      else if (this.onGround) this.vx *= 0.6;
+      if (this._dashT > 0) {
+        this._dashT -= dt; this.moving = true; // ride the dash burst
+      } else {
+        var sp = CFG.WALK * this.speedMul * this.buffMul("speed");
+        if (I.left) { this.vx = -sp * (this.onGround ? 1 : 0.75); this.moving = true; }
+        else if (I.right) { this.vx = sp * (this.onGround ? 1 : 0.75); this.moving = true; }
+        else if (this.onGround) this.vx *= 0.55;
+      }
       if (I.jumpQ && this.onGround) { I.jumpQ = false; this.vy = -CFG.JUMP_V; this.onGround = false; FX.burst(this.x, this.y, 6, "#c9b89a", 180, { up: 40, life: 0.3 }); }
     } else {
       this.vx *= 0.5;
