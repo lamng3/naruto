@@ -14,22 +14,22 @@
     W: 1280,
     H: 720,
     GROUND: 612, // y of the floor (feet rest here)
-    GRAV: 2300, // px/s^2
+    GRAV: 2650, // px/s^2
     WALL_L: 70,
     WALL_R: 1210,
     START_GAP: 300, // starting distance from centre
     MAX_HP: 1000,
     MAX_CHAKRA: 100,
-    CHAKRA_REGEN: 9.5, // per second
+    CHAKRA_REGEN: 13, // per second
     MAX_ULT: 100,
     ULT_GAIN_DEAL: 0.085, // meter per point of damage dealt
     ULT_GAIN_TAKE: 0.05, // meter per point of damage taken
     ROUND_TIME: 75,
     ROUNDS_TO_WIN: 2,
-    WALK: 330, // base walk speed px/s
-    DASH_SPEED: 820,
+    WALK: 440, // base walk speed px/s
+    DASH_SPEED: 900,
     DASH_TIME: 0.2,
-    JUMP_V: 1080,
+    JUMP_V: 1200,
     FIGHTER_W: 70, // body half-handled in collision
     HIT_W: 96, // body hurtbox width
     HIT_H: 180,

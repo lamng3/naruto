@@ -213,10 +213,11 @@
       this._comboStep = (step + 1) % 3;
       this._comboWindow = 0.55;
     }
+    var su = data.startup * 0.7, rec = data.recovery * 0.58;
     this.act = {
       kind: "basic", ab: null, type: "melee", pose: pose,
-      t: 0, startup: data.startup, active: data.active, recovery: data.recovery,
-      dur: data.startup + data.active + data.recovery, fired: false,
+      t: 0, startup: su, active: data.active, recovery: rec,
+      dur: su + data.active + rec, fired: false,
       data: { dmg: data.dmg, reach: data.reach, h: data.h, kb: data.kb, launch: data.launch, hits: 1, step: data.step },
       lockFace: this.facing,
     };
@@ -233,12 +234,13 @@
 
     // pay
     if (ab.isUlt) this.ult = 0; else this.chakra -= ab.cost;
-    this.cd[key] = ab.cd || 0;
+    this.cd[key] = (ab.cd || 0) * 0.72;
 
     var pose = this.posFor(ab);
-    var startup = ab.startup || 0.12;
+    // Snappier: shorter windups/recoveries than the authored values.
+    var startup = (ab.startup || 0.12) * 0.6;
     var active = ab.active || 0.1;
-    var recovery = ab.recovery || 0.3;
+    var recovery = (ab.recovery || 0.3) * 0.55;
     this.act = {
       kind: "ability", ab: ab, type: ab.type, pose: pose,
       t: 0, startup: startup, active: active, recovery: recovery,

@@ -84,7 +84,7 @@
       var big = (h.kb || 0) > 480 || (h.launch || 0) > 300;
       FX.burst(hx, hy, big ? 20 : 12, "#fff2c0", big ? 340 : 240, { life: 0.4, r: big ? 6 : 4 });
       FX.burst(hx, hy, big ? 10 : 6, h.dir > 0 ? "#ff8a3a" : "#ff8a3a", 300, { life: 0.3, shape: "spark" });
-      this.hitstop = Math.max(this.hitstop, big ? 0.09 : 0.045);
+      this.hitstop = Math.max(this.hitstop, big ? 0.055 : 0.028);
       FX.addShake(big ? 14 : 7);
     }
     if (h.crush) { tgt.vx *= 0.2; FX.addShake(18); }
@@ -194,8 +194,8 @@
     if (fight.state === "intro") {
       fight.t += dt;
       // freeze fighters during intro; still render
-      if (fight.t > 0.65 && fight.anno.indexOf("ROUND") === 0) announce("FIGHT!", true, 0.8);
-      if (fight.t >= 1.25) { fight.state = "fight"; }
+      if (fight.t > 0.45 && fight.anno.indexOf("ROUND") === 0) announce("FIGHT!", true, 0.7);
+      if (fight.t >= 0.95) { fight.state = "fight"; }
       // allow idle animation only
       w.fighters[0].idleT += dt; w.fighters[1].idleT += dt;
       return;
@@ -596,7 +596,7 @@
     drawPortrait(document.getElementById("vs-p1-canvas").getContext("2d"), 360, 420, G.playerId, 1, "pose_hero", 1.15);
     drawPortrait(document.getElementById("vs-p2-canvas").getContext("2d"), 360, 420, G.oppId, -1, "pose_hero", 1.15);
     clearTimeout(goVersus._t);
-    goVersus._t = setTimeout(function () { if (cur === "versus") startFight(); }, 1100);
+    goVersus._t = setTimeout(function () { if (cur === "versus") startFight(); }, 850);
   }
 
   // Draw a character into a 2D context sized w x h (css px of that canvas).
@@ -609,8 +609,8 @@
       crouching: false, blocking: false, hitT: 0, flash: 0, ko: false,
       pose: null, poseT: 0.5, auraColor: NJ.byId(id).look.aura, auraOn: false,
     };
-    if (mode === "cast") { dummy.pose = "cast"; dummy.poseT = 0.5; dummy.auraOn = true; }
-    if (mode === "pose_hero") { dummy.pose = "dash"; dummy.poseT = 0.45; dummy.auraOn = true; }
+    // Portraits use the clean idle stance (arms at sides), with a chakra aura.
+    if (mode === "cast" || mode === "pose_hero") { dummy.auraOn = true; }
     var scale = (h / 350) * (scaleBoost || 1);
     c.translate(w / 2, h * 0.92);
     c.scale(scale, scale);

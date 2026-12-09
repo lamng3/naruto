@@ -208,6 +208,12 @@
       var strike = smooth(clamp((k - 0.18) / 0.3, 0, 1)); // windup -> hit
       var rec = smooth(clamp((k - 0.5) / 0.5, 0, 1));
       switch (f.pose) {
+        case "stance":
+          // clean fighting stance (both fists up) — used for portraits
+          p.fa = 0.95; p.fe = 1.1;
+          p.ba = 1.2; p.be = 0.95;
+          p.lean = 0.06; p.stance = 24;
+          break;
         case "cast":
           // hands meet in a seal, then push out
           p.fa = lerp(-0.35, 0.05, strike); p.fe = lerp(1.1, 0.3, strike);
@@ -367,88 +373,97 @@
     void dk;
   }
 
-  function drawEyes(ctx, hxp, hyp, R, type, flash) {
-    var ex = hxp + R * 0.42, ey = hyp - R * 0.14, er = R * 0.31;
-    var ex2 = hxp + R * 0.02; // the rear eye (partially shown facing side)
+  // Big, clean anime eyes: tall white, large iris, pupil, two highlights and a
+  // lash line, plus eyebrows and a small mouth.
+  function drawEyes(ctx, hxp, hyp, R, type, flash, skin, masked) {
+    var le = hxp - R * 0.26, re = hxp + R * 0.4; // slight forward bias
+    var ey = hyp - R * 0.04, EW = R * 0.3, EH = R * 0.38;
+
+    if (type === "shades") {
+      ctx.fillStyle = "#15171d"; ctx.strokeStyle = "#2a2d36"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(le - EW * 1.5, ey - EH); ctx.lineTo(re + EW * 1.5, ey - EH);
+      ctx.lineTo(re + EW * 1.2, ey + EH); ctx.lineTo(le - EW * 1.2, ey + EH);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.16)";
+      ctx.fillRect(le - EW, ey - EH * 0.6, EW * 1.3, EH * 0.5);
+      return;
+    }
+
     function eye(x, iris, pupil, ring) {
-      circle(ctx, x, ey, er, "#fff");
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(x, ey, EW, EH, 0, 0, TAU);
+      ctx.fillStyle = "#fff"; ctx.fill();
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(x, ey, EW, EH, 0, 0, TAU); ctx.clip();
       if (ring) {
-        for (var i = 3; i >= 1; i--) circle(ctx, x, ey, er * (i / 3) * 0.92, i % 2 ? iris : shade(iris, 0.3));
-        circle(ctx, x, ey, er * 0.22, "#111");
+        for (var i = 4; i >= 1; i--) circle(ctx, x, ey + EH * 0.06, EW * (i / 4) * 1.18, i % 2 ? iris : shade(iris, 0.28));
+        circle(ctx, x, ey + EH * 0.06, EW * 0.26, "#120a1e");
       } else {
-        circle(ctx, x, ey, er * 0.78, iris);
-        circle(ctx, x, ey, er * 0.4, pupil);
+        circle(ctx, x, ey + EH * 0.14, EW * 0.98, shade(iris, -0.14));
+        circle(ctx, x, ey + EH * 0.14, EW * 0.8, iris);
+        circle(ctx, x, ey + EH * 0.2, EW * 0.42, pupil);
       }
+      circle(ctx, x - EW * 0.3, ey - EH * 0.34, EW * 0.34, "#ffffff");
+      circle(ctx, x + EW * 0.28, ey + EH * 0.26, EW * 0.16, "rgba(255,255,255,0.85)");
+      ctx.restore();
+      ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.strokeStyle = "#241c26";
+      ctx.beginPath(); ctx.ellipse(x, ey, EW, EH, 0, Math.PI * 1.06, Math.PI * 1.94); ctx.stroke();
+      ctx.restore();
     }
-    ctx.save();
-    switch (type) {
-      case "rinnesharingan":
-        eye(ex2, "#8f6fd6", "#2a1a4a", true); // rinnegan
-        eye(ex, "#d4342a", "#1a0505"); // sharingan
-        ctx.fillStyle = "#1a0505";
-        for (var tr = 0; tr < 3; tr++) {
-          var ar = tr * (TAU / 3) + 0.5;
-          circle(ctx, ex + Math.cos(ar) * er * 0.5, ey + Math.sin(ar) * er * 0.5, er * 0.14, "#1a0505");
-        }
-        break;
-      case "sharingan":
-      case "mangekyo":
-        eye(ex2, "#d4342a", "#1a0505");
-        eye(ex, "#d4342a", "#1a0505");
-        ctx.fillStyle = "#1a0505";
-        for (var t = 0; t < 3; t++) {
-          var a = t * (TAU / 3) + 0.5;
-          [ex2, ex].forEach(function (X) { circle(ctx, X + Math.cos(a) * er * 0.5, ey + Math.sin(a) * er * 0.5, er * 0.13, "#1a0505"); });
-        }
-        break;
-      case "rinnegan":
-        eye(ex, "#8f6fd6", "#2a1a4a", true);
-        eye(ex2, "#8f6fd6", "#2a1a4a", true);
-        break;
-      case "sage": {
-        // toad-sage amber eyes + orange cheek markings
-        eye(ex, "#e8a01a", "#1a1205");
-        eye(ex2, "#e8a01a", "#1a1205");
-        ctx.strokeStyle = "#d9731a"; ctx.lineWidth = 2;
-        [ex, ex2].forEach(function (X) {
-          ctx.beginPath();
-          ctx.moveTo(X - er * 0.9, ey + er * 0.9);
-          ctx.quadraticCurveTo(X, ey + er * 1.5, X + er * 0.9, ey + er * 0.9);
-          ctx.stroke();
-        });
-        break;
-      }
-      case "byakugan":
-        eye(ex, "#e7ecf2", "#cdd6e0");
-        eye(ex2, "#e7ecf2", "#cdd6e0");
-        break;
-      case "gate":
-        eye(ex2, "#fff", "#fff");
-        eye(ex, "#fff", "#fff");
-        glow(ctx, ex2, ey, er * 1.3, "#ffffff", 0.8);
-        glow(ctx, ex, ey, er * 1.3, "#ffffff", 0.8);
-        break;
-      case "panda":
-        circle(ctx, ex2, ey, er * 1.5, "rgba(48,34,44,0.5)");
-        circle(ctx, ex, ey, er * 1.5, "rgba(48,34,44,0.5)");
-        eye(ex2, "#3a6f7a", "#102025");
-        eye(ex, "#3a6f7a", "#102025");
-        break;
-      case "shades":
-        ctx.fillStyle = "#15171d";
-        ctx.fillRect(hxp - R * 0.1, ey - er * 0.9, R * 0.95, er * 1.7);
-        break;
-      default:
-        eye(ex2, "#2a3340", "#0b0e14");
-        eye(ex, "#2a3340", "#0b0e14");
-        break;
+
+    var iris = "#39506e", pupil = "#0b0e14", ring = false;
+    if (type === "sharingan" || type === "mangekyo") { iris = "#d4342a"; pupil = "#160404"; }
+    else if (type === "rinnegan") { iris = "#9a7fd6"; pupil = "#2a1a4a"; ring = true; }
+    else if (type === "byakugan") { iris = "#dfe6ee"; pupil = "#c2ccd8"; }
+    else if (type === "sage") { iris = "#e8a01a"; pupil = "#241400"; }
+    else if (type === "panda") { iris = "#3f7482"; pupil = "#0f1f24"; }
+    else if (type === "gate") { iris = "#ffffff"; pupil = "#eaf4ff"; }
+
+    if (type === "rinnesharingan") {
+      eye(le, "#9a7fd6", "#2a1a4a", true);
+      eye(re, "#d4342a", "#160404");
+    } else if (type === "panda") {
+      ctx.fillStyle = "rgba(70,52,60,0.42)";
+      [le, re].forEach(function (x) { ctx.beginPath(); ctx.ellipse(x, ey + EH * 0.75, EW * 1.1, EH * 0.55, 0, 0, TAU); ctx.fill(); });
+      eye(le, iris, pupil); eye(re, iris, pupil);
+    } else {
+      eye(le, iris, pupil, ring); eye(re, iris, pupil, ring);
     }
+
+    if (type === "sharingan" || type === "mangekyo" || type === "rinnesharingan") {
+      var reds = type === "rinnesharingan" ? [re] : [le, re];
+      reds.forEach(function (x) {
+        for (var j = 0; j < 3; j++) { var a = j * (TAU / 3) + 0.5; circle(ctx, x + Math.cos(a) * EW * 0.5, ey + EH * 0.14 + Math.sin(a) * EW * 0.5, EW * 0.17, "#160404"); }
+      });
+    }
+    if (type === "sage") {
+      ctx.strokeStyle = "#d9731a"; ctx.lineWidth = 3; ctx.lineCap = "round";
+      [le, re].forEach(function (x) { ctx.beginPath(); ctx.ellipse(x, ey, EW * 1.28, EH * 1.1, 0, Math.PI * 0.08, Math.PI * 0.92); ctx.stroke(); });
+    }
+    if (type === "gate") { [le, re].forEach(function (x) { glow(ctx, x, ey, EW * 1.9, "#ffffff", 0.8); }); }
+
+    // eyebrows
+    ctx.strokeStyle = "#3a2c28"; ctx.lineWidth = 3; ctx.lineCap = "round";
+    [le, re].forEach(function (x) {
+      ctx.beginPath();
+      ctx.moveTo(x - EW * 0.75, ey - EH * 1.28);
+      ctx.quadraticCurveTo(x, ey - EH * 1.52, x + EW * 0.75, ey - EH * 1.16);
+      ctx.stroke();
+    });
+
+    // mouth (skip when a mask covers it)
+    if (!masked) {
+      var mx = (le + re) / 2, my = hyp + R * 0.5;
+      ctx.strokeStyle = shade(skin || "#e0a07a", -0.42); ctx.lineWidth = 2.4; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(mx - R * 0.13, my); ctx.quadraticCurveTo(mx, my + R * 0.09, mx + R * 0.13, my); ctx.stroke();
+    }
+
     if (flash > 0) {
-      ctx.globalAlpha = flash * 0.6;
-      circle(ctx, ex, ey, er, "#fff");
+      ctx.globalAlpha = flash * 0.5;
+      [le, re].forEach(function (x) { circle(ctx, x, ey, EW, "#fff"); });
       ctx.globalAlpha = 1;
     }
-    ctx.restore();
   }
 
   // Main figure. alpha<1 for ghosts/afterimages.
@@ -528,11 +543,15 @@
     ctx.lineTo(16, hipY + 6);
     ctx.lineTo(-16, hipY + 6);
     ctx.closePath();
-    var torsoG = ctx.createLinearGradient(0, shY, 0, hipY + 6);
-    torsoG.addColorStop(0, C(shade(L.outfit, 0.16)));
-    torsoG.addColorStop(1, C(shade(L.outfit, -0.18)));
-    ctx.lineWidth = 2.8; ctx.strokeStyle = C(shade(L.outfit, -0.45)); ctx.stroke();
-    ctx.fillStyle = torsoG; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = C(shade(L.outfit, -0.45)); ctx.stroke();
+    ctx.fillStyle = C(L.outfit); ctx.fill();
+    // flat cel shadow down the back half for a little depth
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-16, hipY + 6); ctx.lineTo(-22, shY + 2); ctx.lineTo(-4, shY + 2); ctx.lineTo(-7, hipY + 6);
+    ctx.closePath();
+    ctx.fillStyle = C(shade(L.outfit, -0.16)); ctx.fill();
+    ctx.restore();
     // collar shadow for depth
     ctx.fillStyle = C(shade(L.outfit, -0.18));
     ctx.beginPath();
@@ -577,13 +596,10 @@
     var hX = 2;
     // back hair layer
     drawHair(ctx, hX, headY, P.headR, L.hairStyle, C(L.hair));
-    // face (radial shading for volume + clean outline)
-    var faceG = ctx.createRadialGradient(hX - P.headR * 0.35, headY - P.headR * 0.4, P.headR * 0.2, hX, headY, P.headR * 1.15);
-    faceG.addColorStop(0, C(shade(L.skin, 0.22)));
-    faceG.addColorStop(1, C(shade(L.skin, -0.16)));
+    // face (flat fill + bold outline — clean anime look, no plasticky gradient)
     ctx.beginPath(); ctx.arc(hX, headY, P.headR, 0, TAU);
-    ctx.lineWidth = 2.6; ctx.strokeStyle = C(shade(L.skin, -0.4)); ctx.stroke();
-    ctx.fillStyle = faceG; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = C(shade(L.skin, -0.42)); ctx.stroke();
+    ctx.fillStyle = C(L.skin); ctx.fill();
     // mask (Kakashi / Killer B lower face)
     if (L.accessory === "mask") {
       ctx.fillStyle = C(shade(L.outfit, -0.2));
@@ -591,7 +607,7 @@
       ctx.arc(hX, headY, P.headR, -0.3, Math.PI + 0.3, false);
       ctx.closePath(); ctx.fill();
     }
-    drawEyes(ctx, hX, headY, P.headR, L.eyes, fl);
+    drawEyes(ctx, hX, headY, P.headR, L.eyes, fl, C(L.skin), L.accessory === "mask");
     // whisker marks (Naruto)
     if (L.marks === "whisker") {
       ctx.strokeStyle = "rgba(60,40,30,0.5)"; ctx.lineWidth = 1.4;
