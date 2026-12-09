@@ -587,7 +587,7 @@
     };
     if (mode === "cast") { dummy.pose = "cast"; dummy.poseT = 0.5; dummy.auraOn = true; }
     if (mode === "pose_hero") { dummy.pose = "dash"; dummy.poseT = 0.45; dummy.auraOn = true; }
-    var scale = (h / 230) * (scaleBoost || 1);
+    var scale = (h / 290) * (scaleBoost || 1);
     c.translate(w / 2, h * 0.92);
     c.scale(scale, scale);
     NJ.FX.drawNinja(c, dummy, 1);

@@ -312,7 +312,7 @@
     var a = this.act, ab = a.ab, w = this.world;
     var d = a.kind === "basic" ? a.data : ab;
     var pow = this.powerMul;
-    var hx = this.x + this.facing * 26, hy = this.y - 120;
+    var hx = this.x + this.facing * 26, hy = this.y - 150;
 
     switch (a.type) {
       case "melee": {
@@ -373,7 +373,7 @@
       }
       case "push": {
         var o = this.opp();
-        w.spawnEffect({ kind: "shock", x: this.x, y: this.y - 90, life: 0.4, radius: ab.radius, c1: ab.fx.c1, c2: ab.fx.c2 });
+        w.spawnEffect({ kind: "shock", x: this.x, y: this.y - 120, life: 0.4, radius: ab.radius, c1: ab.fx.c1, c2: ab.fx.c2 });
         FX.addShake(10);
         if (Math.abs(o.x - this.x) <= ab.radius) {
           w.hit(this, o, { dmg: ab.dmg * pow, kb: ab.kb, launch: ab.launch || 60, dir: o.x >= this.x ? 1 : -1 });
@@ -399,7 +399,7 @@
         var mv = ab.move || 0;
         if (mv < 0) this.vx = -this.facing * Math.abs(mv) * 6; // retreat
         else if (mv > 0) this.vx = this.facing * mv * 6; // advance
-        w.spawnEffect({ kind: "blink", x: this.x, y: this.y - 90, life: 0.3, c1: ab.fx.c1, c2: ab.fx.c2 });
+        w.spawnEffect({ kind: "blink", x: this.x, y: this.y - 120, life: 0.3, c1: ab.fx.c1, c2: ab.fx.c2 });
         if (ab.riposte) {
           var t2 = this.opp();
           // small damage pulse if close
@@ -461,7 +461,7 @@
     var vx = this.facing * Math.cos(ang) * sp;
     var vy = Math.sin(ang) * sp - (ab.arc ? 200 : 0);
     this.world.spawnProjectile(this, ab, {
-      x: this.x + this.facing * 30, y: this.y - 118,
+      x: this.x + this.facing * 30, y: this.y - 150,
       vx: vx, vy: vy, r: ab.size || 24,
       dmg: ab.dmg * this.powerMul, kb: ab.kb || 150, launch: ab.launch || 0,
       life: ab.life || 1.4, pierce: ab.pierce, homing: ab.homing || 0,
@@ -476,7 +476,7 @@
     this.x = clamp(o.x - side * (ab.offset || 90), CFG.WALL_L, CFG.WALL_R);
     this.facing = o.x >= this.x ? 1 : -1;
     this.invuln = Math.max(this.invuln, 0.12);
-    this.world.spawnEffect({ kind: "blink", x: this.x, y: this.y - 90, life: 0.28, c1: ab.fx.c1, c2: ab.fx.c2 });
+    this.world.spawnEffect({ kind: "blink", x: this.x, y: this.y - 120, life: 0.28, c1: ab.fx.c1, c2: ab.fx.c2 });
     // strike — split damage across the barrage so the total matches ab.dmg
     var parts = ab.hits && ab.hits > 1 ? ab.hits : 1;
     if (Math.abs(o.x - this.x) < (ab.offset || 90) + 70 && o.invuln <= 0) {
@@ -515,7 +515,7 @@
     // overlap: horizontal reach in facing dir + vertical band
     var dx = (o.x - hb.x) * this.facing;
     var within = dx > -hb.w * 0.5 && dx < hb.w * 0.6;
-    var dyOk = Math.abs((o.y - 90) - hb.y) < (hb.h * 0.5 + 60);
+    var dyOk = Math.abs((o.y - 130) - hb.y) < (hb.h * 0.5 + 70);
     if (within && dyOk && o.invuln <= 0) {
       var ok = this.world.hit(this, o, { dmg: hb.dmg, kb: hb.kb, launch: hb.launch, dir: this.facing, unblockable: hb.unblockable });
       if (ok !== false) { hb.got++; hb.cool = hb.interval; }
@@ -542,7 +542,7 @@
     this.age += dt; this.life -= dt;
     if (this.homing) {
       var o = this.owner.opp();
-      var tx = o.x, ty = o.y - 110;
+      var tx = o.x, ty = o.y - 140;
       var ca = Math.atan2(this.vy, this.vx);
       var ta = Math.atan2(ty - this.y, tx - this.x);
       var diff = Math.atan2(Math.sin(ta - ca), Math.cos(ta - ca));
@@ -565,8 +565,8 @@
       var f = fs[i];
       if (f === this.owner || f.ko) continue;
       if (this.hitList.indexOf(f) >= 0) continue;
-      var dx = f.x - this.x, dy = (f.y - 110) - this.y;
-      if (Math.abs(dx) < this.r + 40 && Math.abs(dy) < this.r + 72) {
+      var dx = f.x - this.x, dy = (f.y - 140) - this.y;
+      if (Math.abs(dx) < this.r + 46 && Math.abs(dy) < this.r + 92) {
         if (f.invuln > 0) { if (!this.pierce) { this.dead = true; } return; }
         var ok = this.world.hit(this.owner, f, { dmg: this.dmg, kb: this.kb, launch: this.launch, stun: this.stun, dot: this.dot, dir: this.vx >= 0 ? 1 : -1 });
         if (ok !== false) {
@@ -601,7 +601,7 @@
         NJ.FX.burst(this.x, this.y - 40, 26, this.fx.c2, 360, { up: 120, life: 0.6, r: 6 });
       }
     }
-    if (this.kind === "pull" && this.target) { this.tx = this.target.x; this.ty = this.target.y - 100; }
+    if (this.kind === "pull" && this.target) { this.tx = this.target.x; this.ty = this.target.y - 130; }
     if (p >= 1) this.dead = true;
   };
   Effect.prototype.draw = function (ctx) {
@@ -622,7 +622,7 @@
       case "aura": {
         var oo = this.owner;
         ctx.globalAlpha = (1 - p) * 0.8;
-        FXx.glow(ctx, oo.x, oo.y - 90, this.r * (0.6 + p * 0.8), this.color, 0.5);
+        FXx.glow(ctx, oo.x, oo.y - 120, this.r * (0.6 + p * 0.8), this.color, 0.5);
         ctx.globalAlpha = 1;
         break;
       }
@@ -637,13 +637,13 @@
         var fx1 = this.owner;
         ctx.strokeStyle = FXx.rgba(this.c2, 1 - p); ctx.lineWidth = 3;
         var tx = this.tx || (this.target ? this.target.x : this.x);
-        var ty = this.ty || (this.target ? this.target.y - 100 : this.y);
+        var ty = this.ty || (this.target ? this.target.y - 130 : this.y);
         for (var i = 0; i < 6; i++) {
           var q = (i / 6 + p) % 1;
           ctx.globalAlpha = 1 - p;
           ctx.beginPath();
           ctx.moveTo(tx, ty);
-          ctx.lineTo(FXx.lerp(tx, fx1.x, q), FXx.lerp(ty, fx1.y - 90, q));
+          ctx.lineTo(FXx.lerp(tx, fx1.x, q), FXx.lerp(ty, fx1.y - 120, q));
           ctx.stroke();
         }
         ctx.globalAlpha = 1;

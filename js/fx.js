@@ -92,6 +92,29 @@
     capsule(ctx, ex, ey, hX, hY, w1, w2, color);
     return { ex: ex, ey: ey, hx: hX, hy: hY };
   }
+  // Arm: sleeve (upper+forearm) + a skin hand so it reads against the torso.
+  function drawArm(ctx, x, y, a1, l1, a2, l2, sleeve, skin) {
+    var ex = x + Math.cos(a1) * l1, ey = y + Math.sin(a1) * l1;
+    var hX = ex + Math.cos(a1 + a2) * l2, hY = ey + Math.sin(a1 + a2) * l2;
+    capsule(ctx, x, y, ex, ey, 10, 7.5, sleeve);
+    capsule(ctx, ex, ey, hX, hY, 7, 5.5, sleeve);
+    circle(ctx, hX, hY, 7, skin);
+    return { ex: ex, ey: ey, hx: hX, hy: hY };
+  }
+  // Leg: pants (thigh+shin) + a forward sandal so it isn't a round blob.
+  function drawLeg(ctx, x, y, a1, l1, a2, l2, pants, shoe, facing) {
+    var kx = x + Math.cos(a1) * l1, ky = y + Math.sin(a1) * l1;
+    var ax = kx + Math.cos(a1 + a2) * l2, ay = ky + Math.sin(a1 + a2) * l2;
+    capsule(ctx, x, y, kx, ky, 12, 9, pants);
+    capsule(ctx, kx, ky, ax, ay, 9, 6, pants);
+    ctx.save();
+    ctx.fillStyle = shoe;
+    ctx.beginPath();
+    ctx.ellipse(ax + facing * 5, ay + 2, 13, 5.5, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+    return { ax: ax, ay: ay };
+  }
 
   /* =====================================================================
      NINJA FIGURE
@@ -108,7 +131,7 @@
     var p = {
       bob: 0, lean: 0, hipDrop: 0, squash: 1,
       // arms: shoulder angle + elbow bend (front = weapon/strike arm)
-      fa: 1.75, fe: 0.45, ba: 1.55, be: 0.5,
+      fa: 1.2, fe: 0.6, ba: 1.8, be: -0.5,
       // legs
       flA: 1.62, flB: 0.0, blA: 1.52, blB: 0.0,
       stance: 16, handGlow: 0, open: false,
@@ -136,13 +159,15 @@
       var s = Math.sin(ph), c = Math.cos(ph);
       p.flA = 1.62 + s * 0.5; p.flB = Math.max(0, c) * 0.5 + 0.1;
       p.blA = 1.62 - s * 0.5; p.blB = Math.max(0, -c) * 0.5 + 0.1;
-      p.fa = 1.75 - s * 0.35; p.ba = 1.55 + s * 0.35;
+      p.fa = 1.3 - s * 0.45; p.fe = 0.5; p.ba = 1.8 + s * 0.45; p.be = -0.4;
       p.bob = Math.abs(s) * 3; p.lean = 0.12;
     } else {
       // idle breathing
       var b = Math.sin((f.idleT || 0) * 2.2);
-      p.bob = b * 2.5; p.fa = 1.78 + b * 0.05; p.ba = 1.58 - b * 0.05;
-      p.lean = 0.02;
+      p.bob = b * 2.2;
+      p.fa = 1.18 + b * 0.05; p.fe = 0.62;
+      p.ba = 1.8 - b * 0.05; p.be = -0.5;
+      p.lean = 0.04;
     }
 
     // ---- hit / ko override ----
@@ -172,7 +197,7 @@
           break;
         case "punch":
           p.fa = lerp(1.9, -0.02, strike); p.fe = lerp(1.1, 0.02, strike);
-          p.ba = lerp(1.2, 2.3, strike); p.be = 0.7;
+          p.ba = 1.95; p.be = -0.55; // back fist chambered at the hip
           p.lean = lerp(0.02, 0.26, strike) * (1 - rec * 0.7);
           p.stance = 24;
           break;
@@ -353,14 +378,19 @@
         eye(ex, "#8f6fd6", "#2a1a4a", true);
         eye(ex2, "#8f6fd6", "#2a1a4a", true);
         break;
-      case "sage":
-        // horizontal bar pupils + orange markings
-        circle(ctx, ex, ey, er, "#fff");
-        ctx.fillStyle = "#e8a01a";
-        ctx.fillRect(ex - er, ey - er * 0.22, er * 2, er * 0.44);
+      case "sage": {
+        // toad-sage amber eyes + orange cheek markings
+        eye(ex, "#e8a01a", "#1a1205");
+        eye(ex2, "#e8a01a", "#1a1205");
         ctx.strokeStyle = "#d9731a"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(ex - er * 1.2, ey + er * 1.1); ctx.quadraticCurveTo(ex, ey + er * 1.8, ex + er * 1.2, ey + er * 1.1); ctx.stroke();
+        [ex, ex2].forEach(function (X) {
+          ctx.beginPath();
+          ctx.moveTo(X - er * 0.9, ey + er * 0.9);
+          ctx.quadraticCurveTo(X, ey + er * 1.5, X + er * 0.9, ey + er * 0.9);
+          ctx.stroke();
+        });
         break;
+      }
       case "byakugan":
         eye(ex, "#e7ecf2", "#cdd6e0");
         eye(ex2, "#e7ecf2", "#cdd6e0");
@@ -397,10 +427,11 @@
     var fl = f.flash || 0;
     function C(c) { return fl > 0 ? mix(c, "#ffffff", fl) : c; }
 
+    var k = (NJ.CFG && NJ.CFG.FScale) || 1;
     ctx.save();
     ctx.globalAlpha = alpha == null ? 1 : alpha;
     ctx.translate(f.x, f.y);
-    ctx.scale(f.facing, 1);
+    ctx.scale(f.facing * k, k);
 
     // ground shadow
     ctx.save();
@@ -434,11 +465,11 @@
 
     // ----- back limbs first -----
     var hipX = 0;
-    var legW = 11;
+    var shoe = C("#15161c");
     // back leg
-    limb(ctx, hipX - p.stance * 0.4, hipY, p.blA, P.legUpper, p.blB, P.legLower, legW, legW - 1, 7, C(shade(L.outfit2, -0.15)));
+    drawLeg(ctx, hipX - p.stance * 0.4, hipY, p.blA, P.legUpper, p.blB, P.legLower, C(shade(L.outfit2, -0.18)), C(shade("#15161c", 0.08)), f.facing);
     // back arm
-    var ba = limb(ctx, hipX - 6, shY, p.ba, P.armUpper, p.be, P.armLower, 9, 8, 6, C(shade(L.outfit, -0.2)));
+    drawArm(ctx, hipX - 13, shY, p.ba, P.armUpper, p.be, P.armLower, C(shade(L.outfit, -0.2)), C(shade(L.skin, -0.12)));
 
     // ----- torso -----
     ctx.save();
@@ -459,15 +490,20 @@
         for (var cl = 0; cl < 3; cl++) circle(ctx, -14 + cl * 14, hipY + 20 + cl * 12, 6, "#c0392b");
       }
     }
-    // torso trapezoid
+    // torso trapezoid (shoulders wider than hips)
     ctx.beginPath();
-    ctx.moveTo(-18, shY + 4);
-    ctx.lineTo(18, shY + 4);
-    ctx.lineTo(15, hipY + 6);
-    ctx.lineTo(-15, hipY + 6);
+    ctx.moveTo(-22, shY + 2);
+    ctx.lineTo(22, shY + 2);
+    ctx.lineTo(16, hipY + 6);
+    ctx.lineTo(-16, hipY + 6);
     ctx.closePath();
     ctx.fillStyle = C(L.outfit);
     ctx.fill();
+    // collar shadow for depth
+    ctx.fillStyle = C(shade(L.outfit, -0.18));
+    ctx.beginPath();
+    ctx.moveTo(-22, shY + 2); ctx.lineTo(22, shY + 2); ctx.lineTo(16, shY + 12); ctx.lineTo(-16, shY + 12);
+    ctx.closePath(); ctx.fill();
     // zipper / trim
     ctx.strokeStyle = C(L.trim); ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(0, shY + 6); ctx.lineTo(0, hipY + 2); ctx.stroke();
@@ -542,9 +578,9 @@
     ctx.restore();
 
     // ----- front limbs -----
-    var fe = limb(ctx, 6, shY, p.fa, P.armUpper, p.fe, P.armLower, 9, 8, 6, C(L.outfit));
-    // front leg
-    limb(ctx, hipX + p.stance * 0.4, hipY, p.flA, P.legUpper, p.flB, P.legLower, legW, legW - 1, 7, C(L.outfit2));
+    // front leg behind the front arm but in front of torso
+    drawLeg(ctx, hipX + p.stance * 0.4, hipY, p.flA, P.legUpper, p.flB, P.legLower, C(L.outfit2), shoe, f.facing);
+    var fe = drawArm(ctx, 13, shY, p.fa, P.armUpper, p.fe, P.armLower, C(L.outfit), C(L.skin));
 
     // hand glow (casting / energy in hand)
     if (p.handGlow > 0 && f.auraColor) {
@@ -876,7 +912,7 @@
   // These are driven by an Effect entity with .kind and .p (0..1 progress).
   FX.drawSlash = function (ctx, x, y, facing, p, reach, h, c1, c2) {
     var a = FX.lerp(-1.1, 1.1, smooth(p));
-    ctx.save(); ctx.translate(x, y - h * 0.3); ctx.scale(facing, 1);
+    ctx.save(); ctx.translate(x, y - h * 0.55); ctx.scale(facing, 1);
     ctx.globalAlpha = 1 - Math.abs(p - 0.5) * 1.2;
     ctx.strokeStyle = c2; ctx.lineWidth = 10;
     ctx.beginPath(); ctx.arc(0, 0, reach, a - 0.5, a + 0.5); ctx.stroke();

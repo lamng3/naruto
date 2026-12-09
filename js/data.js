@@ -36,6 +36,7 @@
     GUARD_MULT: 0.18, // damage taken while blocking
     CHIP: 0.04, // chip damage through block (fraction)
     COMBO_DECAY: 1.1, // seconds before a combo counter resets
+    FScale: 1.28, // visual scale of the fighter figure
   };
 
   // Basic taijutsu (free). A light auto-combo and a heavy launcher.
