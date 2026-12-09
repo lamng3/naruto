@@ -50,6 +50,8 @@
   Input.init = function () {
     // ---------- keyboard ----------
     window.addEventListener("keydown", function (e) {
+      // Never swallow browser/OS shortcuts (Cmd+R reload, Ctrl+T, etc.)
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       if ((e.code === "KeyP" || e.code === "Escape") && Input.onPause) {
         Input.onPause();
         e.preventDefault();

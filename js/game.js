@@ -100,6 +100,17 @@
     if (this.combo.t <= 0) this.combo.n = 0;
     var i;
     for (i = 0; i < this.fighters.length; i++) this.fighters[i].update(dt);
+    // soft body separation so fighters don't stack on top of each other
+    var a = this.fighters[0], b = this.fighters[1];
+    if (a && b && !a.ko && !b.ko && a.hitT <= 0 && b.hitT <= 0) {
+      var gap = Math.abs(a.x - b.x), min = 74;
+      if (gap < min) {
+        var corr = (min - gap) / 2;
+        if (a.x <= b.x) { a.x -= corr; b.x += corr; } else { a.x += corr; b.x -= corr; }
+        a.x = clamp(a.x, CFG.WALL_L, CFG.WALL_R);
+        b.x = clamp(b.x, CFG.WALL_L, CFG.WALL_R);
+      }
+    }
     for (i = this.projectiles.length - 1; i >= 0; i--) {
       this.projectiles[i].update(dt);
       if (this.projectiles[i].dead) this.projectiles.splice(i, 1);
@@ -183,8 +194,8 @@
     if (fight.state === "intro") {
       fight.t += dt;
       // freeze fighters during intro; still render
-      if (fight.t > 1.1 && fight.anno.indexOf("ROUND") === 0) announce("FIGHT!", true, 0.9);
-      if (fight.t >= 1.9) { fight.state = "fight"; }
+      if (fight.t > 0.65 && fight.anno.indexOf("ROUND") === 0) announce("FIGHT!", true, 0.8);
+      if (fight.t >= 1.25) { fight.state = "fight"; }
       // allow idle animation only
       w.fighters[0].idleT += dt; w.fighters[1].idleT += dt;
       return;
@@ -300,8 +311,9 @@
       ctx.restore();
     }
 
-    // human skill bar
+    // human skill bar + controls legend
     skillBar(p1);
+    drawControlsLegend();
 
     // announcements
     if (fight.annoT > 0 && fight.anno) {
@@ -393,7 +405,7 @@
     var keys = ["Q", "W", "E", "R"];
     var n = keys.length, sz = 52, gap = 10;
     var totalW = n * sz + (n - 1) * gap;
-    var x0 = CFG.W / 2 - totalW / 2, y = CFG.H - 66;
+    var x0 = CFG.W / 2 - totalW / 2, y = CFG.H - 76;
     for (var i = 0; i < n; i++) {
       var k = keys[i], ab = f.char.abilities[k];
       var x = x0 + i * (sz + gap);
@@ -427,6 +439,18 @@
       ctx.fillText(ab.name.length > 11 ? ab.name.slice(0, 10) + "…" : ab.name, x + sz / 2, y + sz - 9);
       ctx.restore();
     }
+  }
+
+  function drawControlsLegend() {
+    if (NJ.Input.isTouch) return; // touch players have on-screen buttons
+    ctx.save();
+    ctx.font = "600 13px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "rgba(226,232,246,0.78)";
+    var parts = ["A D  move", "Space  jump", "S  block", "J  attack", "Q W E  jutsu", "R  ult", "Esc  pause"];
+    ctx.fillText(parts.join("        "), CFG.W / 2, CFG.H - 8);
+    ctx.restore();
   }
 
   function roundRect(x, y, w, h, r) {
@@ -572,7 +596,7 @@
     drawPortrait(document.getElementById("vs-p1-canvas").getContext("2d"), 360, 420, G.playerId, 1, "pose_hero", 1.15);
     drawPortrait(document.getElementById("vs-p2-canvas").getContext("2d"), 360, 420, G.oppId, -1, "pose_hero", 1.15);
     clearTimeout(goVersus._t);
-    goVersus._t = setTimeout(function () { if (cur === "versus") startFight(); }, 1900);
+    goVersus._t = setTimeout(function () { if (cur === "versus") startFight(); }, 1100);
   }
 
   // Draw a character into a 2D context sized w x h (css px of that canvas).
@@ -587,7 +611,7 @@
     };
     if (mode === "cast") { dummy.pose = "cast"; dummy.poseT = 0.5; dummy.auraOn = true; }
     if (mode === "pose_hero") { dummy.pose = "dash"; dummy.poseT = 0.45; dummy.auraOn = true; }
-    var scale = (h / 290) * (scaleBoost || 1);
+    var scale = (h / 350) * (scaleBoost || 1);
     c.translate(w / 2, h * 0.92);
     c.scale(scale, scale);
     NJ.FX.drawNinja(c, dummy, 1);
@@ -715,6 +739,8 @@
   // real World class and HUD drawing without the DOM event flow.
   NJ.__test = {
     World: World,
+    G: G,
+    fight: fight,
     renderHUD: function (c, world, fstate) {
       ctx = c;
       G.world = world;

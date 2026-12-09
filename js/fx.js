@@ -54,7 +54,7 @@
   FX.rgba = rgba;
 
   /* ---------------- drawing primitives ---------------- */
-  function capsule(ctx, x1, y1, x2, y2, w1, w2, color) {
+  function capsule(ctx, x1, y1, x2, y2, w1, w2, color, outline) {
     var dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 0.0001;
     var nx = -dy / len, ny = dx / len;
     ctx.beginPath();
@@ -64,6 +64,7 @@
     ctx.lineTo(x1 - nx * w1, y1 - ny * w1);
     ctx.arc(x1, y1, w1, Math.atan2(-ny, -nx), Math.atan2(ny, nx), false);
     ctx.closePath();
+    if (outline) { ctx.lineWidth = 2.4; ctx.strokeStyle = outline; ctx.stroke(); }
     ctx.fillStyle = color;
     ctx.fill();
   }
@@ -92,26 +93,45 @@
     capsule(ctx, ex, ey, hX, hY, w1, w2, color);
     return { ex: ex, ey: ey, hx: hX, hy: hY };
   }
-  // Arm: sleeve (upper+forearm) + a skin hand so it reads against the torso.
+  // One continuous 2-segment limb (shoulder->elbow->hand) as a single outlined
+  // shape, so there is no ugly "button" circle at the joint.
+  function drawLimb(ctx, sx, sy, ex, ey, hx, hy, wS, wE, wH, fill, outline) {
+    function nrm(ax, ay, bx, by) { var dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; }
+    var n1 = nrm(sx, sy, ex, ey), n2 = nrm(ex, ey, hx, hy);
+    ctx.beginPath();
+    ctx.moveTo(sx + n1[0] * wS, sy + n1[1] * wS);
+    ctx.lineTo(ex + n1[0] * wE, ey + n1[1] * wE);
+    ctx.lineTo(ex + n2[0] * wE, ey + n2[1] * wE);
+    ctx.lineTo(hx + n2[0] * wH, hy + n2[1] * wH);
+    ctx.arc(hx, hy, wH, Math.atan2(n2[1], n2[0]), Math.atan2(-n2[1], -n2[0]), false);
+    ctx.lineTo(ex - n2[0] * wE, ey - n2[1] * wE);
+    ctx.lineTo(ex - n1[0] * wE, ey - n1[1] * wE);
+    ctx.lineTo(sx - n1[0] * wS, sy - n1[1] * wS);
+    ctx.arc(sx, sy, wS, Math.atan2(-n1[1], -n1[0]), Math.atan2(n1[1], n1[0]), false);
+    ctx.closePath();
+    if (outline) { ctx.lineWidth = 2.6; ctx.strokeStyle = outline; ctx.stroke(); }
+    ctx.fillStyle = fill; ctx.fill();
+  }
+  // Arm: sleeve limb + a small outlined fist.
   function drawArm(ctx, x, y, a1, l1, a2, l2, sleeve, skin) {
     var ex = x + Math.cos(a1) * l1, ey = y + Math.sin(a1) * l1;
     var hX = ex + Math.cos(a1 + a2) * l2, hY = ey + Math.sin(a1 + a2) * l2;
-    capsule(ctx, x, y, ex, ey, 10, 7.5, sleeve);
-    capsule(ctx, ex, ey, hX, hY, 7, 5.5, sleeve);
-    circle(ctx, hX, hY, 7, skin);
+    drawLimb(ctx, x, y, ex, ey, hX, hY, 10.5, 8.5, 6.5, sleeve, shade(sleeve, -0.42));
+    ctx.beginPath(); ctx.arc(hX, hY, 6.5, 0, TAU);
+    ctx.lineWidth = 2.2; ctx.strokeStyle = shade(skin, -0.4); ctx.stroke();
+    ctx.fillStyle = skin; ctx.fill();
     return { ex: ex, ey: ey, hx: hX, hy: hY };
   }
-  // Leg: pants (thigh+shin) + a forward sandal so it isn't a round blob.
+  // Leg: pants limb + an outlined boot.
   function drawLeg(ctx, x, y, a1, l1, a2, l2, pants, shoe, facing) {
     var kx = x + Math.cos(a1) * l1, ky = y + Math.sin(a1) * l1;
     var ax = kx + Math.cos(a1 + a2) * l2, ay = ky + Math.sin(a1 + a2) * l2;
-    capsule(ctx, x, y, kx, ky, 12, 9, pants);
-    capsule(ctx, kx, ky, ax, ay, 9, 6, pants);
+    drawLimb(ctx, x, y, kx, ky, ax, ay, 12.5, 10.5, 8, pants, shade(pants, -0.42));
     ctx.save();
-    ctx.fillStyle = shoe;
     ctx.beginPath();
-    ctx.ellipse(ax + facing * 5, ay + 2, 13, 5.5, 0, 0, TAU);
-    ctx.fill();
+    ctx.ellipse(ax + facing * 6, ay + 3, 14, 7, 0, 0, TAU);
+    ctx.lineWidth = 2.2; ctx.strokeStyle = shade(shoe, -0.3); ctx.stroke();
+    ctx.fillStyle = shoe; ctx.fill();
     ctx.restore();
     return { ax: ax, ay: ay };
   }
@@ -122,8 +142,8 @@
      y grows downward; the body is drawn at negative y.
      ===================================================================== */
   var P = {
-    hip: -92, shoulder: -150, neck: -158, headY: -180, headR: 21,
-    legUpper: 48, legLower: 48, armUpper: 38, armLower: 36,
+    hip: -94, shoulder: -152, neck: -160, headY: -188, headR: 26,
+    legUpper: 44, legLower: 44, armUpper: 36, armLower: 32,
   };
 
   // Resolve a pose (joint angles, offsets) from fighter fields.
@@ -348,7 +368,7 @@
   }
 
   function drawEyes(ctx, hxp, hyp, R, type, flash) {
-    var ex = hxp + R * 0.42, ey = hyp - R * 0.05, er = R * 0.3;
+    var ex = hxp + R * 0.42, ey = hyp - R * 0.14, er = R * 0.31;
     var ex2 = hxp + R * 0.02; // the rear eye (partially shown facing side)
     function eye(x, iris, pupil, ring) {
       circle(ctx, x, ey, er, "#fff");
@@ -362,16 +382,23 @@
     }
     ctx.save();
     switch (type) {
+      case "rinnesharingan":
+        eye(ex2, "#8f6fd6", "#2a1a4a", true); // rinnegan
+        eye(ex, "#d4342a", "#1a0505"); // sharingan
+        ctx.fillStyle = "#1a0505";
+        for (var tr = 0; tr < 3; tr++) {
+          var ar = tr * (TAU / 3) + 0.5;
+          circle(ctx, ex + Math.cos(ar) * er * 0.5, ey + Math.sin(ar) * er * 0.5, er * 0.14, "#1a0505");
+        }
+        break;
       case "sharingan":
       case "mangekyo":
-      case "rinnesharingan":
+        eye(ex2, "#d4342a", "#1a0505");
         eye(ex, "#d4342a", "#1a0505");
-        if (type !== "rinnesharingan") eye(ex2, "#d4342a", "#1a0505");
-        // tomoe hint
         ctx.fillStyle = "#1a0505";
         for (var t = 0; t < 3; t++) {
           var a = t * (TAU / 3) + 0.5;
-          circle(ctx, ex + Math.cos(a) * er * 0.5, ey + Math.sin(a) * er * 0.5, er * 0.14, "#1a0505");
+          [ex2, ex].forEach(function (X) { circle(ctx, X + Math.cos(a) * er * 0.5, ey + Math.sin(a) * er * 0.5, er * 0.13, "#1a0505"); });
         }
         break;
       case "rinnegan":
@@ -396,12 +423,15 @@
         eye(ex2, "#e7ecf2", "#cdd6e0");
         break;
       case "gate":
+        eye(ex2, "#fff", "#fff");
         eye(ex, "#fff", "#fff");
-        glow(ctx, ex, ey, er * 1.6, "#ffffff", 0.9);
+        glow(ctx, ex2, ey, er * 1.3, "#ffffff", 0.8);
+        glow(ctx, ex, ey, er * 1.3, "#ffffff", 0.8);
         break;
       case "panda":
-        ctx.fillStyle = "rgba(60,40,30,0.55)";
-        circle(ctx, ex, ey, er * 1.5, "rgba(60,40,30,0.5)");
+        circle(ctx, ex2, ey, er * 1.5, "rgba(48,34,44,0.5)");
+        circle(ctx, ex, ey, er * 1.5, "rgba(48,34,44,0.5)");
+        eye(ex2, "#3a6f7a", "#102025");
         eye(ex, "#3a6f7a", "#102025");
         break;
       case "shades":
@@ -409,6 +439,7 @@
         ctx.fillRect(hxp - R * 0.1, ey - er * 0.9, R * 0.95, er * 1.7);
         break;
       default:
+        eye(ex2, "#2a3340", "#0b0e14");
         eye(ex, "#2a3340", "#0b0e14");
         break;
     }
@@ -497,8 +528,11 @@
     ctx.lineTo(16, hipY + 6);
     ctx.lineTo(-16, hipY + 6);
     ctx.closePath();
-    ctx.fillStyle = C(L.outfit);
-    ctx.fill();
+    var torsoG = ctx.createLinearGradient(0, shY, 0, hipY + 6);
+    torsoG.addColorStop(0, C(shade(L.outfit, 0.16)));
+    torsoG.addColorStop(1, C(shade(L.outfit, -0.18)));
+    ctx.lineWidth = 2.8; ctx.strokeStyle = C(shade(L.outfit, -0.45)); ctx.stroke();
+    ctx.fillStyle = torsoG; ctx.fill();
     // collar shadow for depth
     ctx.fillStyle = C(shade(L.outfit, -0.18));
     ctx.beginPath();
@@ -543,8 +577,13 @@
     var hX = 2;
     // back hair layer
     drawHair(ctx, hX, headY, P.headR, L.hairStyle, C(L.hair));
-    // face
-    circle(ctx, hX, headY, P.headR, C(L.skin));
+    // face (radial shading for volume + clean outline)
+    var faceG = ctx.createRadialGradient(hX - P.headR * 0.35, headY - P.headR * 0.4, P.headR * 0.2, hX, headY, P.headR * 1.15);
+    faceG.addColorStop(0, C(shade(L.skin, 0.22)));
+    faceG.addColorStop(1, C(shade(L.skin, -0.16)));
+    ctx.beginPath(); ctx.arc(hX, headY, P.headR, 0, TAU);
+    ctx.lineWidth = 2.6; ctx.strokeStyle = C(shade(L.skin, -0.4)); ctx.stroke();
+    ctx.fillStyle = faceG; ctx.fill();
     // mask (Kakashi / Killer B lower face)
     if (L.accessory === "mask") {
       ctx.fillStyle = C(shade(L.outfit, -0.2));
