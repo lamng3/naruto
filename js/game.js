@@ -611,7 +611,7 @@
     };
     // Portraits use the clean idle stance (arms at sides), with a chakra aura.
     if (mode === "cast" || mode === "pose_hero") { dummy.auraOn = true; }
-    var scale = (h / 350) * (scaleBoost || 1);
+    var scale = (h / 380) * (scaleBoost || 1);
     c.translate(w / 2, h * 0.92);
     c.scale(scale, scale);
     NJ.FX.drawNinja(c, dummy, 1);

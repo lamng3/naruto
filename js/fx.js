@@ -116,8 +116,8 @@
   function drawArm(ctx, x, y, a1, l1, a2, l2, sleeve, skin) {
     var ex = x + Math.cos(a1) * l1, ey = y + Math.sin(a1) * l1;
     var hX = ex + Math.cos(a1 + a2) * l2, hY = ey + Math.sin(a1 + a2) * l2;
-    drawLimb(ctx, x, y, ex, ey, hX, hY, 10.5, 8.5, 6.5, sleeve, shade(sleeve, -0.42));
-    ctx.beginPath(); ctx.arc(hX, hY, 6.5, 0, TAU);
+    drawLimb(ctx, x, y, ex, ey, hX, hY, 9, 7.5, 5.5, sleeve, shade(sleeve, -0.42));
+    ctx.beginPath(); ctx.arc(hX, hY, 6, 0, TAU);
     ctx.lineWidth = 2.2; ctx.strokeStyle = shade(skin, -0.4); ctx.stroke();
     ctx.fillStyle = skin; ctx.fill();
     return { ex: ex, ey: ey, hx: hX, hy: hY };
@@ -126,7 +126,7 @@
   function drawLeg(ctx, x, y, a1, l1, a2, l2, pants, shoe, facing) {
     var kx = x + Math.cos(a1) * l1, ky = y + Math.sin(a1) * l1;
     var ax = kx + Math.cos(a1 + a2) * l2, ay = ky + Math.sin(a1 + a2) * l2;
-    drawLimb(ctx, x, y, kx, ky, ax, ay, 12.5, 10.5, 8, pants, shade(pants, -0.42));
+    drawLimb(ctx, x, y, kx, ky, ax, ay, 10.5, 9, 6.5, pants, shade(pants, -0.42));
     ctx.save();
     ctx.beginPath();
     ctx.ellipse(ax + facing * 6, ay + 3, 14, 7, 0, 0, TAU);
@@ -142,8 +142,9 @@
      y grows downward; the body is drawn at negative y.
      ===================================================================== */
   var P = {
-    hip: -94, shoulder: -152, neck: -160, headY: -188, headR: 26,
-    legUpper: 44, legLower: 44, armUpper: 36, armLower: 32,
+    // Taller, leaner "cool anime" build: smaller head, longer torso + limbs.
+    hip: -108, shoulder: -178, neck: -186, headY: -208, headR: 21,
+    legUpper: 54, legLower: 54, armUpper: 46, armLower: 42,
   };
 
   // Resolve a pose (joint angles, offsets) from fighter fields.
@@ -526,36 +527,36 @@
     if (L.accessory === "cloak") {
       ctx.fillStyle = C(shade(L.outfit2, -0.3));
       ctx.beginPath();
-      ctx.moveTo(-20, shY - 6);
-      ctx.quadraticCurveTo(-40, hipY + 40, -26, hipY + 70);
-      ctx.lineTo(24, hipY + 70);
-      ctx.quadraticCurveTo(34, hipY + 20, 20, shY - 6);
+      ctx.moveTo(-18, shY - 6);
+      ctx.quadraticCurveTo(-42, hipY + 55, -26, hipY + 100);
+      ctx.lineTo(24, hipY + 100);
+      ctx.quadraticCurveTo(36, hipY + 30, 18, shY - 6);
       ctx.closePath(); ctx.fill();
       if (L.marks === "akatsuki") {
         ctx.fillStyle = "#c0392b";
         for (var cl = 0; cl < 3; cl++) circle(ctx, -14 + cl * 14, hipY + 20 + cl * 12, 6, "#c0392b");
       }
     }
-    // torso trapezoid (shoulders wider than hips)
+    // torso trapezoid (shoulders wider than hips) — leaner for the taller build
     ctx.beginPath();
-    ctx.moveTo(-22, shY + 2);
-    ctx.lineTo(22, shY + 2);
-    ctx.lineTo(16, hipY + 6);
-    ctx.lineTo(-16, hipY + 6);
+    ctx.moveTo(-18, shY + 2);
+    ctx.lineTo(18, shY + 2);
+    ctx.lineTo(13, hipY + 6);
+    ctx.lineTo(-13, hipY + 6);
     ctx.closePath();
     ctx.lineWidth = 3; ctx.strokeStyle = C(shade(L.outfit, -0.45)); ctx.stroke();
     ctx.fillStyle = C(L.outfit); ctx.fill();
     // flat cel shadow down the back half for a little depth
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(-16, hipY + 6); ctx.lineTo(-22, shY + 2); ctx.lineTo(-4, shY + 2); ctx.lineTo(-7, hipY + 6);
+    ctx.moveTo(-13, hipY + 6); ctx.lineTo(-18, shY + 2); ctx.lineTo(-4, shY + 2); ctx.lineTo(-6, hipY + 6);
     ctx.closePath();
     ctx.fillStyle = C(shade(L.outfit, -0.16)); ctx.fill();
     ctx.restore();
     // collar shadow for depth
     ctx.fillStyle = C(shade(L.outfit, -0.18));
     ctx.beginPath();
-    ctx.moveTo(-22, shY + 2); ctx.lineTo(22, shY + 2); ctx.lineTo(16, shY + 12); ctx.lineTo(-16, shY + 12);
+    ctx.moveTo(-18, shY + 2); ctx.lineTo(18, shY + 2); ctx.lineTo(14, shY + 12); ctx.lineTo(-14, shY + 12);
     ctx.closePath(); ctx.fill();
     // zipper / trim
     ctx.strokeStyle = C(L.trim); ctx.lineWidth = 4;
@@ -563,20 +564,20 @@
     // coat (Minato/Tsunade) front panels
     if (L.accessory === "coat") {
       ctx.fillStyle = C(L.outfit2);
-      ctx.beginPath(); ctx.moveTo(-20, shY + 2); ctx.lineTo(-10, shY + 2); ctx.lineTo(-13, hipY + 64); ctx.lineTo(-26, hipY + 64); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(20, shY + 2); ctx.lineTo(10, shY + 2); ctx.lineTo(13, hipY + 64); ctx.lineTo(26, hipY + 64); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-17, shY + 2); ctx.lineTo(-8, shY + 2); ctx.lineTo(-11, hipY + 92); ctx.lineTo(-23, hipY + 92); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(17, shY + 2); ctx.lineTo(8, shY + 2); ctx.lineTo(11, hipY + 92); ctx.lineTo(23, hipY + 92); ctx.closePath(); ctx.fill();
       ctx.fillStyle = C(L.trim);
-      ctx.fillRect(-26, hipY + 58, 52, 8);
+      ctx.fillRect(-23, hipY + 86, 46, 7);
     }
     if (L.accessory === "armor") {
       ctx.fillStyle = C(shade(L.trim, -0.1));
-      ctx.beginPath(); ctx.moveTo(-20, shY + 2); ctx.lineTo(20, shY + 2); ctx.lineTo(16, shY + 34); ctx.lineTo(-16, shY + 34); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-18, shY + 2); ctx.lineTo(18, shY + 2); ctx.lineTo(14, shY + 38); ctx.lineTo(-14, shY + 38); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = "rgba(0,0,0,0.25)"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(-16, shY + 18); ctx.lineTo(16, shY + 18); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-14, shY + 20); ctx.lineTo(14, shY + 20); ctx.stroke();
     }
     // belt
     ctx.fillStyle = C(shade(L.outfit2, 0));
-    ctx.fillRect(-16, hipY - 2, 32, 10);
+    ctx.fillRect(-13, hipY - 2, 26, 10);
 
     // gourd (Gaara) on the back
     if (L.accessory === "gourd") {
