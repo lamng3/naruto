@@ -711,6 +711,18 @@
     requestAnimationFrame(loop);
   }
 
+  // Test hook (harmless in production): lets a headless renderer exercise the
+  // real World class and HUD drawing without the DOM event flow.
+  NJ.__test = {
+    World: World,
+    renderHUD: function (c, world, fstate) {
+      ctx = c;
+      G.world = world;
+      if (fstate) Object.assign(fight, fstate);
+      hud();
+    },
+  };
+
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })((window.NJ = window.NJ || {}));
